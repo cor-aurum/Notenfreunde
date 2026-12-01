@@ -1,0 +1,122 @@
+
+:root {
+  --font: 'Fredoka', 'Comic Sans MS', system-ui, sans-serif;
+  --ink: #2b2118;
+  --good: #16a34a;
+  --bad: #dc2626;
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  font-family: var(--font);
+  color: var(--ink);
+  background-color: #fff7e0;
+  background-image:
+    radial-gradient(circle at 10% 20%, rgba(255, 183, 3, 0.18) 0 60px, transparent 61px),
+    radial-gradient(circle at 90% 10%, rgba(58, 134, 255, 0.14) 0 90px, transparent 91px),
+    radial-gradient(circle at 80% 85%, rgba(255, 0, 110, 0.1) 0 110px, transparent 111px),
+    linear-gradient(180deg, #fff7e0, #ffeef4);
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1 {
+  font-size: 2rem;
+  margin: 8px 0 12px;
+}
+
+.card {
+  background: #fff;
+  border-radius: 28px;
+  padding: 18px;
+  box-shadow: 0 6px 0 rgba(122, 90, 30, 0.12), 0 12px 30px rgba(122, 90, 30, 0.08);
+  margin-bottom: 16px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  border-radius: 18px;
+  padding: 12px 20px;
+  font: 600 1.15rem var(--font);
+  color: var(--ink);
+  background: #fff;
+  box-shadow: 0 5px 0 #e5dcc5;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.1s;
+
+  &:active:not(:disabled) {
+    transform: translateY(4px);
+    box-shadow: 0 1px 0 #e5dcc5;
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &.primary {
+    background: #3a86ff;
+    color: #fff;
+    box-shadow: 0 5px 0 #1d4ed8;
+  }
+
+  &.danger {
+    background: #fee2e2;
+    color: #991b1b;
+    box-shadow: 0 5px 0 #fca5a5;
+  }
+
+  &.subtle {
+    background: transparent;
+    box-shadow: none;
+    color: #6b6253;
+  }
+
+  &.small {
+    padding: 4px 10px;
+    font-size: 0.95rem;
+    box-shadow: 0 3px 0 #e5dcc5;
+  }
+}
+
+@media (max-width: 600px) {
+  h1 {
+    font-size: 1.5rem;
+    margin: 4px 0 8px;
+  }
+
+  .card {
+    padding: 12px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+  }
+
+  .btn {
+    padding: 9px 16px;
+    font-size: 1.05rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

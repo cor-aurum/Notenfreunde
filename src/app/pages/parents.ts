@@ -1,0 +1,164 @@
+import { Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { Fingering, PRESETS, presetById } from '../music/fingerings';
+import { NOTES, Note, fullName, writtenPitch } from '../music/notes';
+import { ProgressStore, Settings } from '../state/progress-store';
+import { Valves } from '../ui/valves';
+
+/** Einstellungen für Erwachsene, geschützt durch eine kleine Rechenaufgabe. */
+@Component({
+  selector: 'app-parents',
+  imports: [RouterLink, Valves],
+  template: `
+    <h1>Für Eltern</h1>
+
+    @if (!unlocked()) {
+      <div class="card gate">
+        <p>Bitte rechne: <strong>{{ a }} × {{ b }}</strong> = ?</p>
+        <input type="number" inputmode="numeric" #answer (keydown.enter)="check(answer.value)" />
+        <button type="button" class="btn primary" (click)="check(answer.value)">Weiter</button>
+        @if (gateWrong()) {
+          <p class="error">Leider falsch.</p>
+        }
+      </div>
+    } @else {
+      <section class="card">
+        <h2>Allgemein</h2>
+        <label class="row">
+          <span>Name des Kindes</span>
+          <input type="text" [value]="settings().playerName" (input)="set({ playerName: $any($event.target).value })" />
+        </label>
+        <label class="row">
+          <span>Aufgaben pro Runde</span>
+          <select [value]="'' + settings().roundLength" (change)="set({ roundLength: +$any($event.target).value })">
+            @for (n of [5, 10, 15, 20]; track n) {
+              <option [value]="'' + n">{{ n }}</option>
+            }
+          </select>
+        </label>
+        <label class="row check"><input type="checkbox" [checked]="settings().soundOn" (change)="set({ soundOn: $any($event.target).checked })" /> Töne abspielen</label>
+        <label class="row check"><input type="checkbox" [checked]="settings().speechOn" (change)="set({ speechOn: $any($event.target).checked })" /> Texte vorlesen (Sprachausgabe des Geräts)</label>
+        <label class="row check"><input type="checkbox" [checked]="settings().showNameInGripGame" (change)="set({ showNameInGripGame: $any($event.target).checked })" /> Im Spiel „Welcher Griff?“ den Notennamen anzeigen</label>
+        <label class="row check"><input type="checkbox" [checked]="settings().unlockAll" (change)="set({ unlockAll: $any($event.target).checked })" /> Alle Stufen freischalten</label>
+      </section>
+
+      <section class="card">
+        <h2>Instrument und Griffe</h2>
+        <p class="note">
+          Die Noten sind untransponiert notiert (Klang = Notation). Im Violinschlüssel steht jede Note eine Oktave
+          höher als im Bassschlüssel und wird genauso gegriffen. Die Tabelle zeigt die Griffe für den Bassschlüssel;
+          einzelne Griffe können Sie durch Antippen der Ventile ändern.
+        </p>
+        <label class="row">
+          <span>Instrument</span>
+          <select [value]="settings().instrumentId" (change)="choosePreset($any($event.target).value)">
+            @for (p of presets; track p.id) {
+              <option [value]="p.id">{{ p.name }}</option>
+            }
+          </select>
+        </label>
+        @if (hasCustom()) {
+          <p class="note">
+            Eigene Griffe aktiv.
+            <button type="button" class="btn small" (click)="set({ customFingerings: {} })">Auf Standard zurücksetzen</button>
+          </p>
+        }
+        <div class="table">
+          @for (n of notes; track n.id) {
+            <div class="cell" [class.custom]="isCustom(n)">
+              <div class="names">
+                <strong>{{ bassName(n) }}</strong>
+                <small>𝄞 {{ trebleName(n) }}</small>
+              </div>
+              <app-valves size="small" [interactive]="true" [value]="store.fingeringOf(n)" (valueChange)="setFingering(n, $event)" />
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Spielstand</h2>
+        <p>Gesammelte Sterne: <strong>{{ store.totalStars() }}</strong>. Alles wird nur in diesem Browser gespeichert.</p>
+        <button type="button" class="btn danger" (click)="reset()">Spielstand löschen</button>
+      </section>
+    }
+
+    <a routerLink="/" class="btn back">⬅ Zurück</a>
+  `,
+  styles: `
+    h1 { text-align: center; }
+    h2 { margin-top: 0; }
+    section { margin-bottom: 16px; }
+    .gate { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 1.3rem; }
+    .gate input { font: 600 1.5rem var(--font); width: 120px; text-align: center; padding: 6px; border-radius: 12px; border: 2px solid #ccc; }
+    .error { color: var(--bad); }
+    .row { display: flex; align-items: center; gap: 12px; margin: 10px 0; flex-wrap: wrap; }
+    .row > span { min-width: 170px; }
+    .row input[type='text'], select { font: 1.05rem var(--font); padding: 6px 10px; border-radius: 10px; border: 2px solid #ddd; }
+    .check input { width: 22px; height: 22px; }
+    .note { color: #5b5346; }
+    .table { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .cell { display: flex; align-items: center; gap: 8px; background: #faf7ef; border-radius: 14px; padding: 6px; }
+    .cell.custom { outline: 3px solid #8b5cf6; }
+    .names { display: flex; flex-direction: column; min-width: 42px; font-size: 1.2rem; }
+    .names small { font-size: 0.8rem; color: #6b6253; white-space: nowrap; }
+    .names small { font-family: 'Noto Music', var(--font); }
+    .back { display: block; width: fit-content; margin: 10px auto; }
+  `,
+})
+export class Parents {
+  protected readonly store = inject(ProgressStore);
+  protected readonly presets = PRESETS;
+  protected readonly notes = NOTES;
+  protected readonly settings = this.store.settings;
+  protected readonly unlocked = signal(false);
+  protected readonly gateWrong = signal(false);
+  protected readonly a = 6 + Math.floor(Math.random() * 4);
+  protected readonly b = 6 + Math.floor(Math.random() * 4);
+  protected readonly hasCustom = computed(() => Object.keys(this.settings().customFingerings).length > 0);
+
+  protected check(value: string): void {
+    const ok = Number(value) === this.a * this.b;
+    this.unlocked.set(ok);
+    this.gateWrong.set(!ok);
+  }
+
+  protected set(patch: Partial<Settings>): void {
+    this.store.updateSettings(patch);
+  }
+
+  protected bassName(n: Note): string {
+    return fullName(writtenPitch(n, 'bass'));
+  }
+
+  protected trebleName(n: Note): string {
+    return fullName(writtenPitch(n, 'treble'));
+  }
+
+  protected isCustom(n: Note): boolean {
+    return n.id in this.settings().customFingerings;
+  }
+
+  protected setFingering(n: Note, fingering: Fingering): void {
+    const standard = presetById(this.settings().instrumentId).fingerings[n.id];
+    if (fingering === standard) {
+      const { [n.id]: _removed, ...rest } = this.settings().customFingerings;
+      this.set({ customFingerings: rest });
+    } else {
+      this.store.setCustomFingering(n.id, fingering);
+    }
+  }
+
+  protected choosePreset(id: string): void {
+    if (this.hasCustom() && !confirm('Eigene Griffe gehen dabei verloren. Fortfahren?')) {
+      return;
+    }
+    this.set({ instrumentId: id, customFingerings: {} });
+  }
+
+  protected reset(): void {
+    if (confirm('Wirklich alle Sterne und den Fortschritt löschen?')) {
+      this.store.resetProgress();
+    }
+  }
+}
