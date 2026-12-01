@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Fingering, PRESETS, presetById } from '../music/fingerings';
-import { NOTES, Note, fullName, writtenPitch } from '../music/notes';
+import { NOTES, Note, POSITIONS, Position, fullName, positionIndex, writtenPitch } from '../music/notes';
 import { ProgressStore, Settings } from '../state/progress-store';
 import { Valves } from '../ui/valves';
 
@@ -30,9 +30,9 @@ import { Valves } from '../ui/valves';
         </label>
         <label class="row">
           <span>Aufgaben pro Runde</span>
-          <select [value]="'' + settings().roundLength" (change)="set({ roundLength: +$any($event.target).value })">
+          <select (change)="set({ roundLength: +$any($event.target).value })">
             @for (n of [5, 10, 15, 20]; track n) {
-              <option [value]="'' + n">{{ n }}</option>
+              <option [value]="'' + n" [selected]="n === settings().roundLength">{{ n }}</option>
             }
           </select>
         </label>
@@ -40,6 +40,40 @@ import { Valves } from '../ui/valves';
         <label class="row check"><input type="checkbox" [checked]="settings().speechOn" (change)="set({ speechOn: $any($event.target).checked })" /> Texte vorlesen (Sprachausgabe des Geräts)</label>
         <label class="row check"><input type="checkbox" [checked]="settings().showNameInGripGame" (change)="set({ showNameInGripGame: $any($event.target).checked })" /> Im Spiel „Welcher Griff?“ den Notennamen anzeigen</label>
         <label class="row check"><input type="checkbox" [checked]="settings().unlockAll" (change)="set({ unlockAll: $any($event.target).checked })" /> Alle Stufen freischalten</label>
+      </section>
+
+      <section class="card">
+        <h2>Tonumfang</h2>
+        <p class="note">
+          Welche Noten im Spiel vorkommen. Die Stufen 1–4 führen Schritt für Schritt an diesen Umfang heran,
+          ab Stufe 5 gilt er ganz. Angegeben ist der Bassschlüssel, dahinter der Violinschlüssel (eine Oktave höher).
+          Bei H/B entscheidet die Tonart, welcher Ton es ist.
+        </p>
+        <label class="row">
+          <span>Tiefste Note</span>
+          <select (change)="set({ rangeLow: $any($event.target).value })">
+            @for (p of positions; track p.id; let i = $index) {
+              <option [value]="p.id" [selected]="p.id === store.limits().low" [disabled]="i >= highIndex()">
+                {{ positionLabel(p) }}
+              </option>
+            }
+          </select>
+        </label>
+        <label class="row">
+          <span>Höchste Note</span>
+          <select (change)="set({ rangeHigh: $any($event.target).value })">
+            @for (p of positions; track p.id; let i = $index) {
+              <option [value]="p.id" [selected]="p.id === store.limits().high" [disabled]="i <= lowIndex()">
+                {{ positionLabel(p) }}
+              </option>
+            }
+          </select>
+        </label>
+        @if (!isDefaultRange()) {
+          <button type="button" class="btn small" (click)="set({ rangeLow: 'F2', rangeHigh: 'F4' })">
+            Zurück auf F bis f′
+          </button>
+        }
       </section>
 
       <section class="card">
@@ -51,9 +85,9 @@ import { Valves } from '../ui/valves';
         </p>
         <label class="row">
           <span>Instrument</span>
-          <select [value]="settings().instrumentId" (change)="choosePreset($any($event.target).value)">
+          <select (change)="choosePreset($any($event.target).value)">
             @for (p of presets; track p.id) {
-              <option [value]="p.id">{{ p.name }}</option>
+              <option [value]="p.id" [selected]="p.id === settings().instrumentId">{{ p.name }}</option>
             }
           </select>
         </label>
@@ -110,6 +144,12 @@ export class Parents {
   protected readonly store = inject(ProgressStore);
   protected readonly presets = PRESETS;
   protected readonly notes = NOTES;
+  protected readonly positions = POSITIONS;
+  protected readonly lowIndex = computed(() => positionIndex(this.store.limits().low));
+  protected readonly highIndex = computed(() => positionIndex(this.store.limits().high));
+  protected readonly isDefaultRange = computed(
+    () => this.store.limits().low === 'F2' && this.store.limits().high === 'F4',
+  );
   protected readonly settings = this.store.settings;
   protected readonly unlocked = signal(false);
   protected readonly gateWrong = signal(false);
@@ -121,6 +161,17 @@ export class Parents {
     const ok = Number(value) === this.a * this.b;
     this.unlocked.set(ok);
     this.gateWrong.set(!ok);
+  }
+
+  /** z. B. „c · 𝄞 c′“ oder „H/B · 𝄞 h/b“. */
+  protected positionLabel(p: Position): string {
+    const name = (octaveShift: number) => {
+      const natural = fullName({ ...p.pitch, octave: p.pitch.octave + octaveShift });
+      if (p.pitch.letter !== 'B') return natural;
+      const flat = fullName({ ...p.pitch, octave: p.pitch.octave + octaveShift, accidental: -1 });
+      return `${natural}/${flat}`;
+    };
+    return `${name(0)}  ·  𝄞 ${name(1)}`;
   }
 
   protected set(patch: Partial<Settings>): void {

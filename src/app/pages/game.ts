@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { Sound } from '../audio/sound';
 import { Speech } from '../audio/speech';
 import { Fingering, describeFingering } from '../music/fingerings';
-import { LETTER_ANSWERS, Note, PRO_STARS_PER_ANSWER, baseName, fullName, midi, writtenPitch } from '../music/notes';
+import { KEYS, Key } from '../music/keys';
+import { Note, PRO_STARS_PER_ANSWER, baseName, fullName, midi, notesInKey, writtenPitch } from '../music/notes';
 import { ProgressStore } from '../state/progress-store';
 import { ConfettiService } from '../ui/confetti';
 import { Mascot, MascotMood } from '../ui/mascot';
@@ -38,7 +39,14 @@ function pick<T>(items: T[]): T {
 
       <div class="board">
         <div class="card staff-card">
-          <app-staff [clef]="store.clef()" [pitch]="written()" [mood]="staffMood()" />
+          <div class="key-badge">{{ key().name }} · {{ key().signatureText }}</div>
+          <app-staff
+            [clef]="store.clef()"
+            [pitch]="written()"
+            [keySignature]="key()"
+            [stepBounds]="store.stepBounds()"
+            [mood]="staffMood()"
+          />
           @if (showName()) {
             <div class="shown-name">{{ fullName() }}</div>
           }
@@ -115,6 +123,8 @@ function pick<T>(items: T[]): T {
       background: #9333ea; color: #fff; border-radius: 999px; padding: 1px 4px; }
     .board { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; align-items: stretch; }
     .staff-card { position: relative; }
+    .key-badge { position: absolute; top: 10px; right: 14px; font-weight: 600; font-size: 0.95rem;
+      background: #eef6ff; color: #1d4ed8; border-radius: 999px; padding: 3px 12px; }
     .shown-name { text-align: center; font-size: 2.2rem; font-weight: 700; color: #2563eb; }
     .answer { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
     .letters { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; width: 100%; }
@@ -153,6 +163,7 @@ function pick<T>(items: T[]): T {
       .dot { width: 22px; height: 22px; font-size: 0.8rem; box-shadow: inset 0 0 0 2px #e5dcc5; }
       .board { gap: 10px; }
       .shown-name { font-size: 1.6rem; line-height: 1.1; }
+      .key-badge { top: 6px; right: 8px; font-size: 0.8rem; padding: 2px 9px; }
       .answer { gap: 10px; }
       .letters { gap: 8px; }
       .letter { padding: 10px 0; font-size: 1.9rem; border-radius: 16px; }
@@ -182,6 +193,7 @@ export class Game implements OnInit, OnDestroy {
   protected readonly text = signal('');
   protected readonly staffMood = signal<StaffMood>('neutral');
   protected readonly answers = signal<string[]>([]);
+  protected readonly key = signal<Key>(KEYS[0]);
   protected readonly newSticker = signal<(typeof STICKERS)[number] | null>(null);
   protected readonly levelUnlocked = signal(false);
 
@@ -274,7 +286,7 @@ export class Game implements OnInit, OnDestroy {
   protected onKey(event: KeyboardEvent): void {
     const key = event.key.toUpperCase();
     if (this.phase() === 'name') {
-      const answer = this.answers().find((a) => a.toUpperCase() === key);
+      const answer = this.answers().find((a) => a.charAt(0).toUpperCase() === key);
       if (answer) this.answerName(answer);
     } else if (this.phase() === 'grip') {
       if (['1', '2', '3'].includes(key)) {
@@ -290,20 +302,25 @@ export class Game implements OnInit, OnDestroy {
   }
 
   private nextQuestion(first = false): void {
-    const note = this.pickNote();
+    const keys = this.store.levelKeys();
+    const key = pick(keys);
+    const note = this.pickNote(notesInKey(this.store.currentLevel().range, key, this.store.limits()));
     this.lastNoteId = note.id;
+    this.key.set(key);
     this.current.set(note);
     this.mistakes.set(0);
     this.wrongPicks.set([]);
     this.valves.set('');
     this.staffMood.set('neutral');
-    this.answers.set(this.buildAnswers(note));
+    // Die sieben Tonnamen der Tonart, z. B. C D Es F G A B in B-Dur.
+    this.answers.set(key.scaleNames());
     this.questionStartedInPhase = this.mode() === 'griff' ? 'grip' : 'name';
     this.phase.set(this.questionStartedInPhase);
-    const prompt = this.questionStartedInPhase === 'grip' ? 'Welchen Griff hat diese Note?' : 'Wie heißt diese Note?';
+    const question = this.questionStartedInPhase === 'grip' ? 'Welchen Griff hat diese Note?' : 'Wie heißt diese Note?';
+    const prompt = keys.length > 1 ? `${key.name}! ${question}` : question;
     this.text.set(prompt);
     this.mood.set('thinking');
-    if (first) this.speech.say(prompt);
+    if (first) this.speech.say(`Wir spielen in ${key.name}. ${question}`);
   }
 
   private solve(): void {
@@ -358,8 +375,7 @@ export class Game implements OnInit, OnDestroy {
   }
 
   /** Noten mit vielen Fehlern kommen öfter dran, gut gekonnte seltener. */
-  private pickNote(): Note {
-    const pool = this.store.levelPool();
+  private pickNote(pool: Note[]): Note {
     const candidates = pool.length > 1 ? pool.filter((n) => n.id !== this.lastNoteId) : pool;
     const weights = candidates.map((n) => {
       const s = this.store.statsOf(n);
@@ -371,17 +387,5 @@ export class Game implements OnInit, OnDestroy {
       if (r <= 0) return candidates[i];
     }
     return candidates[candidates.length - 1];
-  }
-
-  /** Nur Stammtöne: die sieben Buchstaben. Mit Vorzeichen: vier Namen zur Auswahl. */
-  private buildAnswers(note: Note): string[] {
-    const pool = this.store.levelPool();
-    if (pool.every((n) => n.pitch.accidental === 0)) {
-      return LETTER_ANSWERS;
-    }
-    const right = baseName(note.pitch);
-    const others = [...new Set(pool.map((n) => baseName(n.pitch)))].filter((n) => n !== right);
-    const shuffled = others.sort(() => Math.random() - 0.5).slice(0, 3);
-    return [right, ...shuffled].sort(() => Math.random() - 0.5);
   }
 }

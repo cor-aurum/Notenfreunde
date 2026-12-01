@@ -1,7 +1,8 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, ElementRef, afterNextRender, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Speech } from '../audio/speech';
-import { Clef, LEVELS } from '../music/notes';
+import { keyById } from '../music/keys';
+import { Clef, LEVELS, Level, positionName } from '../music/notes';
 import { ProgressStore } from '../state/progress-store';
 import { Mascot } from '../ui/mascot';
 
@@ -21,7 +22,7 @@ import { Mascot } from '../ui/mascot';
             <span class="glyph">{{ c.glyph }}</span>
             <span class="label">
               <span>{{ c.name }}</span>
-              <small>{{ c.range }}</small>
+              <small>{{ rangeLabel(c.id) }}</small>
             </span>
           </button>
         }
@@ -42,6 +43,7 @@ import { Mascot } from '../ui/mascot';
             <span class="emoji">{{ store.isUnlocked(l.number) ? l.emoji : '🔒' }}</span>
             <span class="nr">{{ l.number }}</span>
             <span class="title">{{ l.title }}</span>
+            <span class="key">{{ keyLabel(l) }}</span>
             @if (store.isUnlocked(l.number) && l.number < levels.length) {
               @let p = store.levelProgress(l.number);
               <span class="meter" title="Sterne"><span [style.width.%]="percent(p.stars, p.starsNeeded)"></span></span>
@@ -71,20 +73,21 @@ import { Mascot } from '../ui/mascot';
     .hello { display: flex; justify-content: center; margin: 8px 0 16px; cursor: pointer; }
     h2 { margin: 0 0 12px; font-size: 1.3rem; }
     .clefs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-    .clef { all: unset; cursor: pointer; border-radius: 20px; padding: 10px; background: #f7f3e8; text-align: center;
+    .clef { all: unset; box-sizing: border-box; min-width: 0; cursor: pointer; border-radius: 20px; padding: 10px; background: #f7f3e8; text-align: center;
       display: flex; flex-direction: column; align-items: center; font-weight: 600; font-size: 1.15rem;
       border: 4px solid transparent; transition: transform 0.15s; }
     .clef small { font-weight: 400; color: #6b6253; }
     .clef .glyph { font-family: 'Noto Music', serif; display: block; font-size: 3.6rem; line-height: 1; height: 6.2rem; padding-top: 0.8rem; }
     .clef.active { border-color: #ffb703; background: #fff4cc; transform: scale(1.03); }
-    .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
-    .level { all: unset; cursor: pointer; border-radius: 18px; padding: 10px 4px; background: #eef6ff; text-align: center;
+    .levels { display: grid; grid-template-columns: repeat(9, 1fr); gap: 8px; }
+    .level { all: unset; box-sizing: border-box; min-width: 0; cursor: pointer; border-radius: 18px; padding: 10px 4px; background: #eef6ff; text-align: center;
       display: flex; flex-direction: column; align-items: center; gap: 2px; border: 4px solid transparent; }
     .level:disabled { cursor: not-allowed; opacity: 0.55; filter: grayscale(0.7); }
     .level.active { border-color: #3a86ff; background: #dbeafe; }
     .level .emoji { font-size: 2rem; }
     .level .nr { font-weight: 700; font-size: 1.3rem; }
-    .level .title { font-size: 0.85rem; }
+    .level .title { font-size: 0.8rem; line-height: 1.1; }
+    .level .key { font-size: 0.75rem; color: #1d4ed8; font-weight: 600; }
     .meter { width: 80%; height: 8px; border-radius: 4px; background: #fff; overflow: hidden; margin-top: 4px; }
     .meter span { display: block; height: 100%; background: #ffb703; }
     .meter.pro span { background: #9333ea; }
@@ -109,17 +112,23 @@ import { Mascot } from '../ui/mascot';
       .hello { margin: 0 0 8px; }
       h2 { font-size: 1.05rem; margin-bottom: 8px; }
       .clefs { gap: 8px; }
-      .clef { flex-direction: row; justify-content: center; gap: 8px; padding: 6px 8px; font-size: 1rem; text-align: left; }
-      .clef .glyph { font-size: 2.2rem; height: 3.2rem; padding-top: 0.3rem; }
-      .clef .label { display: flex; flex-direction: column; }
+      .clef { flex-direction: row; justify-content: center; gap: 4px; padding: 6px 4px; font-size: 0.92rem; text-align: left; }
+      .clef.active { transform: none; }
+      .clef .glyph { flex: none; font-size: 2rem; height: 3rem; padding-top: 0.3rem; }
+      .clef .label { display: flex; flex-direction: column; min-width: 0; hyphens: auto; }
       .clef small { font-size: 0.8rem; }
-      .levels { gap: 5px; }
-      .level { padding: 5px 2px; border-width: 3px; border-radius: 14px; }
-      .level .emoji { font-size: 1.3rem; }
+      @media (max-width: 380px) {
+        .clef { flex-direction: column; text-align: center; gap: 0; }
+        .clef .glyph { height: 3.1rem; padding-top: 0.1rem; }
+      }
+      .levels { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 4px; scroll-snap-type: x proximity; }
+      .level { flex: 0 0 64px; padding: 5px 2px; border-width: 3px; border-radius: 14px; scroll-snap-align: center; }
+      .level .key { font-size: 0.62rem; }
+      .level .emoji { font-size: 1.15rem; line-height: 1.2; }
       .level .nr { font-size: 1rem; }
       .level .title { font-size: 0.65rem; line-height: 1.1; }
       .meter { height: 5px; margin-top: 2px; }
-      .hint { font-size: 0.9rem; margin-top: 8px; }
+      .hint { font-size: 0.9rem; margin-top: 6px; }
       .games { grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
       .game { padding: 10px 6px; font-size: 1rem; border-radius: 20px; gap: 2px; }
       .game span { font-size: 2rem; }
@@ -132,9 +141,28 @@ export class Home {
   protected readonly store = inject(ProgressStore);
   protected readonly speech = inject(Speech);
   protected readonly levels = LEVELS;
-  protected readonly clefs: { id: Clef; name: string; glyph: string; range: string }[] = [
-    { id: 'bass', name: 'Bassschlüssel', glyph: '𝄢', range: 'F bis f′' },
-    { id: 'treble', name: 'Violinschlüssel', glyph: '𝄞', range: 'f bis f″' },
+
+  constructor() {
+    // Am Handy ist die Stufenleiste waagrecht scrollbar: die aktive Stufe sichtbar machen.
+    const host = inject(ElementRef<HTMLElement>);
+    afterNextRender(() =>
+      host.nativeElement.querySelector('.level.active')?.scrollIntoView({ block: 'nearest', inline: 'center' }),
+    );
+  }
+
+  /** Tonumfang in der Tonart der aktuellen Stufe, z. B. „F bis f'“. */
+  protected rangeLabel(clef: Clef): string {
+    const { low, high } = this.store.limits();
+    const key = this.store.levelKeys()[0];
+    return `${positionName(low, clef, key)} bis ${positionName(high, clef, key)}`;
+  }
+
+  protected keyLabel(level: Level): string {
+    return level.keyIds.length > 1 ? 'gemischt' : keyById(level.keyIds[0]).name;
+  }
+  protected readonly clefs: { id: Clef; name: string; glyph: string }[] = [
+    { id: 'bass', name: 'Bassschlüssel', glyph: '𝄢' },
+    { id: 'treble', name: 'Violinschlüssel', glyph: '𝄞' },
   ];
 
   protected readonly greeting = computed(() => {

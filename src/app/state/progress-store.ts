@@ -1,13 +1,17 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
 import { Fingering, presetById } from '../music/fingerings';
+import { keyById } from '../music/keys';
 import {
   Clef,
+  DEFAULT_LIMITS,
   LEVELS,
   Note,
   PRO_STARS_PER_ANSWER,
   PRO_STARS_TO_UNLOCK,
-  notesUpToLevel,
+  RangeLimits,
+  positionIndex,
   starsToUnlock,
+  stepBounds,
 } from '../music/notes';
 
 export interface NoteStats {
@@ -24,6 +28,9 @@ export interface Settings {
   showNameInGripGame: boolean;
   unlockAll: boolean;
   roundLength: number;
+  /** Tiefste und höchste Stelle im Spiel (Position-IDs, bezogen auf den Bassschlüssel). */
+  rangeLow: string;
+  rangeHigh: string;
 }
 
 export class LevelProgress {
@@ -82,6 +89,8 @@ function initialState(): AppState {
       showNameInGripGame: true,
       unlockAll: false,
       roundLength: 10,
+      rangeLow: DEFAULT_LIMITS.low,
+      rangeHigh: DEFAULT_LIMITS.high,
     },
     totalStars: 0,
     progress: { bass: emptyProgress(), treble: emptyProgress() },
@@ -120,7 +129,15 @@ export class ProgressStore {
   readonly totalStars = computed(() => this.state().totalStars);
   readonly clefProgress = computed(() => this.state().progress[this.clef()]);
   readonly level = computed(() => this.clefProgress().level);
-  readonly levelPool = computed(() => notesUpToLevel(this.level()));
+  readonly currentLevel = computed(() => LEVELS[Math.min(this.level(), LEVELS.length) - 1]);
+  readonly levelKeys = computed(() => this.currentLevel().keyIds.map(keyById));
+  readonly limits = computed<RangeLimits>(() => {
+    const { rangeLow, rangeHigh } = this.settings();
+    const valid = positionIndex(rangeLow) >= 0 && positionIndex(rangeLow) < positionIndex(rangeHigh);
+    return valid ? { low: rangeLow, high: rangeHigh } : DEFAULT_LIMITS;
+  });
+  /** Höhe des Notensystems: tiefster und höchster Schritt im gewählten Schlüssel. */
+  readonly stepBounds = computed(() => stepBounds(this.limits(), this.clef()));
   readonly fingerings = computed(() => ({
     ...presetById(this.settings().instrumentId).fingerings,
     ...this.settings().customFingerings,

@@ -1,11 +1,10 @@
 import { Component, computed, input, output } from '@angular/core';
+import { Key } from '../music/keys';
 import { Clef, Pitch, staffStep } from '../music/notes';
 
 const STEP = 9; // halber Linienabstand in SVG-Einheiten
 const BOTTOM_Y = 200; // y der untersten Notenlinie
 const NOTE_X = 210;
-const MIN_STEP = -7;
-const MAX_STEP = 14;
 
 export type StaffMood = 'neutral' | 'right' | 'wrong';
 
@@ -26,8 +25,19 @@ export type StaffMood = 'neutral' | 'right' | 'wrong';
         <text class="clef" x="16" [attr.y]="yOf(6) + 42" font-size="72">𝄢</text>
       }
 
+      @if (keySignature(); as key) {
+        @for (step of key.signatureSteps(clef()); track $index) {
+          <text
+            class="accidental signature"
+            [attr.x]="84 + $index * 15"
+            [attr.y]="yOf(step) + (key.accidental === -1 ? 5 : 10)"
+            font-size="46"
+          >{{ key.accidental === -1 ? '♭' : '♯' }}</text>
+        }
+      }
+
       @if (interactive()) {
-        @for (s of clickSteps; track s) {
+        @for (s of clickSteps(); track s) {
           <rect
             class="hit"
             x="90"
@@ -44,9 +54,9 @@ export type StaffMood = 'neutral' | 'right' | 'wrong';
           @for (l of ledgerLines(); track l) {
             <line [attr.x1]="noteX - 22" [attr.x2]="noteX + 22" [attr.y1]="yOf(l)" [attr.y2]="yOf(l)" class="ledger" />
           }
-          @if (pitch()!.accidental !== 0) {
-            <text class="accidental" [attr.x]="noteX - 40" [attr.y]="yOf(s.value) + (pitch()!.accidental === -1 ? 6 : 12)" font-size="52">
-              {{ pitch()!.accidental === -1 ? '♭' : '♯' }}
+          @if (accidentalSign(); as sign) {
+            <text class="accidental" [attr.x]="noteX - 40" [attr.y]="yOf(s.value) + sign.offset" font-size="52">
+              {{ sign.glyph }}
             </text>
           }
           <ellipse
@@ -88,20 +98,35 @@ export class Staff {
   readonly pitch = input<Pitch | null>(null);
   readonly mood = input<StaffMood>('neutral');
   readonly interactive = input(false);
+  /** Tiefster und höchster Schritt, der vorkommen kann; danach richtet sich die Höhe. */
+  readonly stepBounds = input<[number, number]>([-1, 13]);
+  /** Tonart, deren Vorzeichen nach dem Schlüssel stehen. */
+  readonly keySignature = input<Key | null>(null);
   readonly stepClick = output<number>();
 
   protected readonly step = STEP;
   protected readonly noteX = NOTE_X;
   protected readonly lines = [0, 2, 4, 6, 8].map((s) => this.yOf(s));
-  protected readonly clickSteps = Array.from(
-    { length: MAX_STEP - MIN_STEP + 1 },
-    (_, i) => MIN_STEP + i,
-  );
+  protected readonly clickSteps = computed(() => {
+    const [low, high] = this.stepBounds();
+    return Array.from({ length: high - low + 1 }, (_, i) => low + i);
+  });
 
   /** Als Objekt verpackt, damit auch Schritt 0 im @if als „vorhanden“ gilt. */
   protected readonly noteStep = computed(() => {
     const p = this.pitch();
     return p ? { value: staffStep(p, this.clef()) } : null;
+  });
+
+  /** Versetzungszeichen nur, wenn die Note von der Tonart abweicht. */
+  protected readonly accidentalSign = computed(() => {
+    const p = this.pitch();
+    if (!p) return null;
+    const fromKey = this.keySignature()?.accidentalOf(p.letter) ?? 0;
+    if (p.accidental === fromKey) return null;
+    if (p.accidental === -1) return { glyph: '♭', offset: 6 };
+    if (p.accidental === 1) return { glyph: '♯', offset: 12 };
+    return { glyph: '♮', offset: 12 };
   });
 
   protected readonly ledgerLines = computed(() => {
@@ -113,10 +138,16 @@ export class Staff {
     return result;
   });
 
-  /** Nur so hoch wie nötig: im Bassschlüssel bis f′ darüber, im Violinschlüssel bis f darunter. */
-  protected readonly viewBox = computed(() =>
-    this.clef() === 'treble' ? '0 96 340 178' : '0 64 340 166',
-  );
+  /**
+   * Nur so hoch wie nötig: Platz für Schlüssel und Notenlinien sowie für die höchste und
+   * tiefste Note des Tonumfangs samt Hilfslinien.
+   */
+  protected readonly viewBox = computed(() => {
+    const [low, high] = this.stepBounds();
+    const top = Math.min(this.yOf(8) - 32, this.yOf(high) - 19);
+    const bottom = Math.max(this.yOf(0) + 30, this.yOf(low) + 20);
+    return `0 ${top} 340 ${bottom - top}`;
+  });
 
   protected readonly ariaLabel = computed(() =>
     this.clef() === 'treble' ? 'Notensystem im Violinschlüssel' : 'Notensystem im Bassschlüssel',
