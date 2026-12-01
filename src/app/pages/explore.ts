@@ -4,15 +4,15 @@ import { Sound } from '../audio/sound';
 import { Speech } from '../audio/speech';
 import { describeFingering } from '../music/fingerings';
 import { KEYS, Key } from '../music/keys';
-import { FULL_RANGE, Note, fullName, midi, notesInKey, octaveHint, staffStep, writtenPitch } from '../music/notes';
+import { FULL_RANGE, Note, fullName, notesInKey, octaveHint, staffStep, writtenPitch } from '../music/notes';
 import { ProgressStore } from '../state/progress-store';
 import { Mascot } from '../ui/mascot';
 import { Staff } from '../ui/staff';
-import { Valves } from '../ui/valves';
+import { Grip } from '../ui/grip';
 
 @Component({
   selector: 'app-explore',
-  imports: [RouterLink, Mascot, Staff, Valves],
+  imports: [RouterLink, Mascot, Staff, Grip],
   template: `
     <app-mascot text="Tippe auf eine Linie oder einen Zwischenraum!" />
 
@@ -38,7 +38,7 @@ import { Valves } from '../ui/valves';
           <div class="name">{{ name() }}</div>
           <div class="octave">{{ octave() }}</div>
         </div>
-        <app-valves [value]="fingering()" />
+        <app-grip [value]="fingering()" />
         <div class="describe">{{ describe() }}</div>
       </div>
     </div>
@@ -118,7 +118,7 @@ export class Explore {
   protected readonly name = computed(() => fullName(this.written()));
   protected readonly octave = computed(() => octaveHint(this.written()));
   protected readonly fingering = computed(() => this.store.fingeringOf(this.current()));
-  protected readonly describe = computed(() => describeFingering(this.fingering()));
+  protected readonly describe = computed(() => describeFingering(this.fingering(), this.store.instrument().kind));
 
   protected nameOf(n: Note): string {
     return fullName(writtenPitch(n, this.store.clef()));
@@ -157,7 +157,7 @@ export class Explore {
   }
 
   protected play(): void {
-    this.sound.playNote(midi(this.current().pitch));
+    this.sound.playNote(this.store.soundingMidi(this.current()));
     this.speech.say(this.speech.spoken(this.name()));
   }
 }

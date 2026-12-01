@@ -4,12 +4,12 @@ import { Sound } from '../audio/sound';
 import { Speech } from '../audio/speech';
 import { Fingering, describeFingering } from '../music/fingerings';
 import { KEYS, Key } from '../music/keys';
-import { Note, PRO_STARS_PER_ANSWER, baseName, fullName, midi, notesInKey, writtenPitch } from '../music/notes';
+import { Note, PRO_STARS_PER_ANSWER, baseName, fullName, notesInKey, writtenPitch } from '../music/notes';
 import { ProgressStore } from '../state/progress-store';
 import { ConfettiService } from '../ui/confetti';
 import { Mascot, MascotMood } from '../ui/mascot';
 import { Staff, StaffMood } from '../ui/staff';
-import { Valves } from '../ui/valves';
+import { Grip } from '../ui/grip';
 import { STICKERS, stickersFor } from './stickers';
 
 export type GameMode = 'name' | 'griff' | 'profi';
@@ -24,7 +24,7 @@ function pick<T>(items: T[]): T {
 
 @Component({
   selector: 'app-game',
-  imports: [RouterLink, Mascot, Staff, Valves],
+  imports: [RouterLink, Mascot, Staff, Grip],
   host: { '(document:keydown)': 'onKey($event)' },
   template: `
     @if (phase() !== 'finished') {
@@ -70,15 +70,15 @@ function pick<T>(items: T[]): T {
               }
             </div>
           } @else {
-            <app-valves
+            <app-grip
               [value]="valves()"
               [interactive]="phase() === 'grip'"
               [hint]="revealGrip() ? fingering() : ''"
               (valueChange)="valves.set($event)"
             />
             @if (phase() === 'grip') {
-              <button type="button" class="btn go" (click)="submitGrip()">
-                {{ valves() === '' ? 'Ohne Ventil blasen 🎺' : 'Los geht\\'s! 🎺' }}
+              <button type="button" class="btn go" [disabled]="isSlide() && valves() === ''" (click)="submitGrip()">
+                {{ goLabel() }}
               </button>
             } @else {
               <div class="describe">{{ describe() }}</div>
@@ -208,7 +208,12 @@ export class Game implements OnInit, OnDestroy {
     const n = this.current();
     return n ? this.store.fingeringOf(n) : '';
   });
-  protected readonly describe = computed(() => describeFingering(this.fingering()));
+  protected readonly describe = computed(() => describeFingering(this.fingering(), this.store.instrument().kind));
+  protected readonly isSlide = computed(() => this.store.instrument().kind === 'slide');
+  protected readonly goLabel = computed(() => {
+    if (this.isSlide()) return this.valves() === '' ? 'Position wählen' : "Los geht's! 🎺";
+    return this.valves() === '' ? 'Ohne Ventil blasen 🎺' : "Los geht's! 🎺";
+  });
   protected readonly revealName = computed(() => this.mistakes() >= 2);
   protected readonly revealGrip = computed(() => this.phase() === 'grip' && this.mistakes() >= 2);
   protected readonly showName = computed(() => {
@@ -264,7 +269,7 @@ export class Game implements OnInit, OnDestroy {
       if (this.mode() === 'profi') {
         this.sound.success();
         this.phase.set('grip');
-        this.say('Richtig! Und wie greifst du sie?', 'happy');
+        this.say(this.isSlide() ? 'Richtig! Und welche Zugposition?' : 'Richtig! Und wie greifst du sie?', 'happy');
       } else {
         this.solve();
       }
@@ -279,7 +284,11 @@ export class Game implements OnInit, OnDestroy {
     if (this.valves() === this.fingering()) {
       this.solve();
     } else {
-      this.miss('Schau, die leuchtenden Ventile! Drück genau die.');
+      this.miss(
+        this.isSlide()
+          ? 'Schau, die leuchtende Position! Zieh den Zug genau dorthin.'
+          : 'Schau, die leuchtenden Ventile! Drück genau die.',
+      );
     }
   }
 
@@ -289,7 +298,9 @@ export class Game implements OnInit, OnDestroy {
       const answer = this.answers().find((a) => a.charAt(0).toUpperCase() === key);
       if (answer) this.answerName(answer);
     } else if (this.phase() === 'grip') {
-      if (['1', '2', '3'].includes(key)) {
+      if (this.isSlide() && /^[1-7]$/.test(key)) {
+        this.valves.set(key);
+      } else if (!this.isSlide() && ['1', '2', '3'].includes(key)) {
         const set = new Set(this.valves().split(''));
         if (set.has(key)) set.delete(key);
         else set.add(key);
@@ -316,7 +327,8 @@ export class Game implements OnInit, OnDestroy {
     this.answers.set(key.scaleNames());
     this.questionStartedInPhase = this.mode() === 'griff' ? 'grip' : 'name';
     this.phase.set(this.questionStartedInPhase);
-    const question = this.questionStartedInPhase === 'grip' ? 'Welchen Griff hat diese Note?' : 'Wie heißt diese Note?';
+    const gripQuestion = this.isSlide() ? 'Welche Zugposition hat diese Note?' : 'Welchen Griff hat diese Note?';
+    const question = this.questionStartedInPhase === 'grip' ? gripQuestion : 'Wie heißt diese Note?';
     const prompt = keys.length > 1 ? `${key.name}! ${question}` : question;
     this.text.set(prompt);
     this.mood.set('thinking');
@@ -332,7 +344,7 @@ export class Game implements OnInit, OnDestroy {
       this.levelUnlocked.set(true);
     }
     this.results.update((r) => r.map((v, i) => (i === this.index() ? firstTry : v)));
-    this.sound.playNote(midi(note.pitch));
+    this.sound.playNote(this.store.soundingMidi(note));
     if (firstTry) {
       this.confetti.burst(14);
     }

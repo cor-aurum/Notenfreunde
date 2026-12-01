@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
+import { clefInfo } from './music/clefs';
 import { stickersFor } from './pages/stickers';
 import { ProgressStore } from './state/progress-store';
 import { Confetti } from './ui/confetti';
@@ -11,8 +12,8 @@ import { Confetti } from './ui/confetti';
     <header>
       <a routerLink="/" class="logo"><span class="horn">🎺</span> Notenfreunde</a>
       <div class="badges">
-        <span class="badge clef" [title]="store.clef() === 'bass' ? 'Bassschlüssel' : 'Violinschlüssel'">
-          {{ store.clef() === 'bass' ? '𝄢' : '𝄞' }}
+        <span class="badge clef" [title]="clef().name">
+          {{ clef().glyph }}
         </span>
         <span class="badge">⭐ {{ store.totalStars() }}</span>
         <a routerLink="/sticker" class="badge">📒 {{ stickers() }}</a>
@@ -46,5 +47,6 @@ import { Confetti } from './ui/confetti';
 })
 export class App {
   protected readonly store = inject(ProgressStore);
+  protected readonly clef = computed(() => clefInfo(this.store.clef()));
   protected readonly stickers = computed(() => stickersFor(this.store.totalStars()));
 }

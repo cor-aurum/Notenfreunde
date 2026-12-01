@@ -1,7 +1,11 @@
 # Notenfreunde 🎺
 
-Spielerisch Notenlesen lernen für Kinder ab etwa 6 Jahren – im **Bassschlüssel** (F bis f′) oder
-im **Violinschlüssel** (f bis f″), mit Notennamen und Griffen für Blechblasinstrumente mit drei Ventilen.
+Spielerisch Notenlesen lernen für Kinder ab etwa 6 Jahren – im **Bass-**, **Violin-**, **Tenor-** oder
+**Altschlüssel**, mit Notennamen und Griffen für Blechblasinstrumente: Ventilgriffe (Bariton, Tuba,
+Trompete) oder Zugpositionen (Posaune).
+
+Beim ersten Aufruf fragt Toni nach dem Namen, dem Instrument und den Notenschlüsseln
+(vorausgewählt sind die für das Instrument üblichen).
 
 ## Spiele
 
@@ -24,10 +28,13 @@ kommen häufiger dran.
 
 Im Bereich „Für Eltern“ (kleine Rechenaufgabe) lassen sich Name, Rundenlänge, Ton, Sprachausgabe,
 der Tonumfang (zwischen E und h′/b′ im Bassschlüssel, Standard F bis f′),
-das Instrument (Bariton/Euphonium/Tenorhorn in B, Tuba in B, Es oder C) und einzelne Griffe einstellen.
+die eingeschalteten Notenschlüssel (Standard: Bass und Violin), das Instrument (Bariton/Euphonium/Tenorhorn/Waldhorn
+in B, Trompete in B untransponiert, Tuba in B, Es oder C, Tuba/Waldhorn in F, Posaune in B, Es oder F) und einzelne Griffe
+bzw. Zugpositionen einstellen.
 
-Die Noten sind untransponiert (Klang = Notation). Im Violinschlüssel steht jede Note eine Oktave höher
-als im Bassschlüssel und wird gleich gegriffen; abgespielt wird der Ton des Instruments.
+Die Noten sind untransponiert (Klang = Notation). Bass-, Tenor- und Altschlüssel zeigen dieselbe Tonhöhe,
+im Violinschlüssel steht jede Note eine Oktave höher und wird gleich gegriffen; abgespielt wird der Ton
+des Instruments (die Trompete klingt eine Oktave höher als das Bariton).
 
 Alles wird nur im `localStorage` des Browsers gespeichert, es gibt keinen Server.
 

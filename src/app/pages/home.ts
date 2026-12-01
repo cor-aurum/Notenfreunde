@@ -1,6 +1,7 @@
 import { Component, ElementRef, afterNextRender, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Speech } from '../audio/speech';
+import { clefInfo } from '../music/clefs';
 import { keyById } from '../music/keys';
 import { Clef, LEVELS, Level, positionName } from '../music/notes';
 import { ProgressStore } from '../state/progress-store';
@@ -14,10 +15,12 @@ import { Mascot } from '../ui/mascot';
       <app-mascot [text]="greeting()" style="--mascot-size: 110px" (click)="speech.say(greeting())" />
     </section>
 
+    @if (store.enabledClefs().length > 1) {
     <section class="card">
       <h2>Welcher Schlüssel?</h2>
-      <div class="clefs">
-        @for (c of clefs; track c.id) {
+      <div class="clefs" [class.many]="store.enabledClefs().length > 2"
+        [style.grid-template-columns]="'repeat(' + Math.min(store.enabledClefs().length, 4) + ', 1fr)'">
+        @for (c of store.enabledClefs(); track c.id) {
           <button type="button" class="clef" [class.active]="store.clef() === c.id" (click)="chooseClef(c.id)">
             <span class="glyph">{{ c.glyph }}</span>
             <span class="label">
@@ -28,6 +31,7 @@ import { Mascot } from '../ui/mascot';
         }
       </div>
     </section>
+    }
 
     <section class="card">
       <h2>Deine Stufe</h2>
@@ -112,6 +116,7 @@ import { Mascot } from '../ui/mascot';
       .hello { margin: 0 0 8px; }
       h2 { font-size: 1.05rem; margin-bottom: 8px; }
       .clefs { gap: 8px; }
+      .clefs.many { grid-template-columns: 1fr 1fr !important; }
       .clef { flex-direction: row; justify-content: center; gap: 4px; padding: 6px 4px; font-size: 0.92rem; text-align: left; }
       .clef.active { transform: none; }
       .clef .glyph { flex: none; font-size: 2rem; height: 3rem; padding-top: 0.3rem; }
@@ -160,10 +165,7 @@ export class Home {
   protected keyLabel(level: Level): string {
     return level.keyIds.length > 1 ? 'gemischt' : keyById(level.keyIds[0]).name;
   }
-  protected readonly clefs: { id: Clef; name: string; glyph: string }[] = [
-    { id: 'bass', name: 'Bassschlüssel', glyph: '𝄢' },
-    { id: 'treble', name: 'Violinschlüssel', glyph: '𝄞' },
-  ];
+  protected readonly Math = Math;
 
   protected readonly greeting = computed(() => {
     const name = this.store.settings().playerName.trim();
@@ -172,7 +174,7 @@ export class Home {
 
   protected chooseClef(clef: Clef): void {
     this.store.setClef(clef);
-    this.speech.say(clef === 'bass' ? 'Bassschlüssel' : 'Violinschlüssel');
+    this.speech.say(clefInfo(clef).name);
   }
 
   protected readonly nextLevelHint = computed(() => {

@@ -1,14 +1,12 @@
+import { Clef, clefInfo } from './clefs';
 import type { Key } from './keys';
 
-export type Clef = 'bass' | 'treble';
+export type { Clef } from './clefs';
 export type Letter = 'C' | 'D' | 'E' | 'F' | 'G' | 'A' | 'B';
 export type Accidental = -1 | 0 | 1;
 
 export const LETTERS: Letter[] = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const SEMITONES: Record<Letter, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-
-/** Unterste Notenlinie: G im Bassschlüssel, e' im Violinschlüssel. */
-const BOTTOM_LINE: Record<Clef, number> = { bass: 2 * 7 + 4, treble: 4 * 7 + 2 };
 
 export interface Pitch {
   letter: Letter;
@@ -125,12 +123,12 @@ export function positionsWithin(limits: RangeLimits): Position[] {
 /** Name der Stelle im gewählten Schlüssel und in der Tonart, z. B. „F“ oder „b′“ (B-Dur). */
 export function positionName(id: string, clef: Clef, key: Key): string {
   const p = key.apply(POSITIONS[positionIndex(id)].pitch);
-  return fullName(clef === 'treble' ? { ...p, octave: p.octave + 1 } : p);
+  return fullName({ ...p, octave: p.octave + clefInfo(clef).octaveShift });
 }
 
 /** Schritte im Notensystem für die tiefste und höchste Stelle (für die Höhe des Notensystems). */
 export function stepBounds(limits: RangeLimits, clef: Clef): [number, number] {
-  const shift = clef === 'treble' ? 1 : 0;
+  const shift = clefInfo(clef).octaveShift;
   const step = (id: string) => {
     const p = POSITIONS[positionIndex(id)].pitch;
     return staffStep({ ...p, octave: p.octave + shift }, clef);
@@ -195,7 +193,7 @@ function noteByPitch(p: Pitch): Note | undefined {
 
 /** Die Note, wie sie im gewählten Schlüssel geschrieben wird. */
 export function writtenPitch(n: Note, clef: Clef): Pitch {
-  return clef === 'treble' ? { ...n.pitch, octave: n.pitch.octave + 1 } : n.pitch;
+  return { ...n.pitch, octave: n.pitch.octave + clefInfo(clef).octaveShift };
 }
 
 export function midi(p: Pitch): number {
@@ -208,7 +206,7 @@ function diatonic(p: Pitch): number {
 
 /** 0 = unterste Linie, 1 = erster Zwischenraum, 8 = oberste Linie, negativ = unterhalb. */
 export function staffStep(p: Pitch, clef: Clef): number {
-  return diatonic(p) - BOTTOM_LINE[clef];
+  return diatonic(p) - clefInfo(clef).bottomLine;
 }
 
 /** Deutscher Tonname ohne Oktavlage: C, D, E, F, G, A, H, Fis, Es, B, … */

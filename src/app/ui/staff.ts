@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { clefInfo } from '../music/clefs';
 import { Key } from '../music/keys';
 import { Clef, Pitch, staffStep } from '../music/notes';
 
@@ -19,11 +20,9 @@ export type StaffMood = 'neutral' | 'right' | 'wrong';
       <line x1="8" x2="8" [attr.y1]="yOf(8)" [attr.y2]="yOf(0)" class="bar" />
       <line x1="332" x2="332" [attr.y1]="yOf(8)" [attr.y2]="yOf(0)" class="bar" />
 
-      @if (clef() === 'treble') {
-        <text class="clef" x="16" [attr.y]="yOf(2) + 14" font-size="72">𝄞</text>
-      } @else {
-        <text class="clef" x="16" [attr.y]="yOf(6) + 42" font-size="72">𝄢</text>
-      }
+      <text class="clef" x="16" [attr.y]="yOf(info().glyphStep) + info().glyphOffset" [attr.font-size]="info().glyphSize">
+        {{ info().glyph }}
+      </text>
 
       @if (keySignature(); as key) {
         @for (step of key.signatureSteps(clef()); track $index) {
@@ -149,8 +148,10 @@ export class Staff {
     return `0 ${top} 340 ${bottom - top}`;
   });
 
+  protected readonly info = computed(() => clefInfo(this.clef()));
+
   protected readonly ariaLabel = computed(() =>
-    this.clef() === 'treble' ? 'Notensystem im Violinschlüssel' : 'Notensystem im Bassschlüssel',
+    `Notensystem im ${this.info().name}`,
   );
 
   protected yOf(step: number): number {

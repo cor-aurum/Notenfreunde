@@ -1,14 +1,15 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { CLEFS, Clef } from '../music/clefs';
 import { Fingering, PRESETS, presetById } from '../music/fingerings';
 import { NOTES, Note, POSITIONS, Position, fullName, positionIndex, writtenPitch } from '../music/notes';
 import { ProgressStore, Settings } from '../state/progress-store';
-import { Valves } from '../ui/valves';
+import { Grip } from '../ui/grip';
 
 /** Einstellungen für Erwachsene, geschützt durch eine kleine Rechenaufgabe. */
 @Component({
   selector: 'app-parents',
-  imports: [RouterLink, Valves],
+  imports: [RouterLink, Grip],
   template: `
     <h1>Für Eltern</h1>
 
@@ -40,6 +41,24 @@ import { Valves } from '../ui/valves';
         <label class="row check"><input type="checkbox" [checked]="settings().speechOn" (change)="set({ speechOn: $any($event.target).checked })" /> Texte vorlesen (Sprachausgabe des Geräts)</label>
         <label class="row check"><input type="checkbox" [checked]="settings().showNameInGripGame" (change)="set({ showNameInGripGame: $any($event.target).checked })" /> Im Spiel „Welcher Griff?“ den Notennamen anzeigen</label>
         <label class="row check"><input type="checkbox" [checked]="settings().unlockAll" (change)="set({ unlockAll: $any($event.target).checked })" /> Alle Stufen freischalten</label>
+      </section>
+
+      <section class="card">
+        <h2>Notenschlüssel</h2>
+        <p class="note">Nur eingeschaltete Schlüssel kann das Kind auf der Startseite wählen. Fortschritt und Sterne zählen je Schlüssel.</p>
+        <div class="clef-list">
+          @for (c of clefs; track c.id) {
+            <label class="row check clef-option">
+              <input
+                type="checkbox"
+                [checked]="isClefEnabled(c.id)"
+                [disabled]="isClefEnabled(c.id) && store.enabledClefs().length === 1"
+                (change)="store.setClefEnabled(c.id, $any($event.target).checked)"
+              />
+              <span class="glyph">{{ c.glyph }}</span> {{ c.name }}
+            </label>
+          }
+        </div>
       </section>
 
       <section class="card">
@@ -79,9 +98,10 @@ import { Valves } from '../ui/valves';
       <section class="card">
         <h2>Instrument und Griffe</h2>
         <p class="note">
-          Die Noten sind untransponiert notiert (Klang = Notation). Im Violinschlüssel steht jede Note eine Oktave
-          höher als im Bassschlüssel und wird genauso gegriffen. Die Tabelle zeigt die Griffe für den Bassschlüssel;
-          einzelne Griffe können Sie durch Antippen der Ventile ändern.
+          Die Noten sind untransponiert notiert (Klang = Notation). Bass-, Tenor- und Altschlüssel zeigen dieselbe
+          Tonhöhe, im Violinschlüssel steht jede Note eine Oktave höher und wird genauso gegriffen. Die Trompete
+          liest den Violinschlüssel in Originallage und klingt deshalb eine Oktave höher als das Bariton.
+          Die Tabelle zeigt die Griffe bzw. Zugpositionen für den Bassschlüssel; einzelne lassen sich durch Antippen ändern.
         </p>
         <label class="row">
           <span>Instrument</span>
@@ -104,7 +124,7 @@ import { Valves } from '../ui/valves';
                 <strong>{{ bassName(n) }}</strong>
                 <small>𝄞 {{ trebleName(n) }}</small>
               </div>
-              <app-valves size="small" [interactive]="true" [value]="store.fingeringOf(n)" (valueChange)="setFingering(n, $event)" />
+              <app-grip size="small" [interactive]="true" [value]="store.fingeringOf(n)" (valueChange)="setFingering(n, $event)" />
             </div>
           }
         </div>
@@ -113,7 +133,10 @@ import { Valves } from '../ui/valves';
       <section class="card">
         <h2>Spielstand</h2>
         <p>Gesammelte Sterne: <strong>{{ store.totalStars() }}</strong>. Alles wird nur in diesem Browser gespeichert.</p>
-        <button type="button" class="btn danger" (click)="reset()">Spielstand löschen</button>
+        <div class="row">
+          <button type="button" class="btn" (click)="showWelcome()">Ersteinrichtung erneut starten</button>
+          <button type="button" class="btn danger" (click)="reset()">Spielstand löschen</button>
+        </div>
       </section>
     }
 
@@ -131,7 +154,11 @@ import { Valves } from '../ui/valves';
     .row input[type='text'], select { font: 1.05rem var(--font); padding: 6px 10px; border-radius: 10px; border: 2px solid #ddd; }
     .check input { width: 22px; height: 22px; }
     .note { color: #5b5346; }
-    .table { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+    .table { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+    .cell app-grip { flex: 1; }
+    .clef-list { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+    .clef-option .glyph { font-family: 'Noto Music', serif; font-size: 1.6rem; min-width: 1.6rem; text-align: center; }
+    .row.check { flex-wrap: nowrap; }
     .cell { display: flex; align-items: center; gap: 8px; background: #faf7ef; border-radius: 14px; padding: 6px; }
     .cell.custom { outline: 3px solid #8b5cf6; }
     .names { display: flex; flex-direction: column; min-width: 42px; font-size: 1.2rem; }
@@ -172,6 +199,18 @@ export class Parents {
       return `${natural}/${flat}`;
     };
     return `${name(0)}  ·  𝄞 ${name(1)}`;
+  }
+
+  protected readonly clefs = CLEFS;
+  private readonly router = inject(Router);
+
+  protected showWelcome(): void {
+    this.set({ onboarded: false });
+    void this.router.navigateByUrl('/willkommen');
+  }
+
+  protected isClefEnabled(clef: Clef): boolean {
+    return this.store.enabledClefs().some((c) => c.id === clef);
   }
 
   protected set(patch: Partial<Settings>): void {

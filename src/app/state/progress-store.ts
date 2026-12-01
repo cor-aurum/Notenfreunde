@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
+import { CLEFS, DEFAULT_CLEFS } from '../music/clefs';
 import { Fingering, presetById } from '../music/fingerings';
 import { keyById } from '../music/keys';
 import {
@@ -9,6 +10,7 @@ import {
   PRO_STARS_PER_ANSWER,
   PRO_STARS_TO_UNLOCK,
   RangeLimits,
+  midi,
   positionIndex,
   starsToUnlock,
   stepBounds,
@@ -31,6 +33,10 @@ export interface Settings {
   /** Tiefste und höchste Stelle im Spiel (Position-IDs, bezogen auf den Bassschlüssel). */
   rangeLow: string;
   rangeHigh: string;
+  /** Schlüssel, die das Kind auswählen kann; mindestens einer. */
+  enabledClefs: Clef[];
+  /** false, bis der Willkommensbildschirm einmal durchlaufen wurde. */
+  onboarded: boolean;
 }
 
 export class LevelProgress {
@@ -91,9 +97,11 @@ function initialState(): AppState {
       roundLength: 10,
       rangeLow: DEFAULT_LIMITS.low,
       rangeHigh: DEFAULT_LIMITS.high,
+      enabledClefs: [...DEFAULT_CLEFS],
+      onboarded: false,
     },
     totalStars: 0,
-    progress: { bass: emptyProgress(), treble: emptyProgress() },
+    progress: { bass: emptyProgress(), treble: emptyProgress(), tenor: emptyProgress(), alto: emptyProgress() },
   };
 }
 
@@ -108,11 +116,11 @@ function load(): AppState {
     return {
       ...fallback,
       ...stored,
-      settings: { ...fallback.settings, ...stored.settings },
-      progress: {
-        bass: { ...emptyProgress(), ...stored.progress?.bass },
-        treble: { ...emptyProgress(), ...stored.progress?.treble },
-      },
+      // Wer schon vor dem Willkommensbildschirm gespielt hat, bekommt ihn nicht nachträglich.
+      settings: { ...fallback.settings, onboarded: true, ...stored.settings },
+      progress: Object.fromEntries(
+        CLEFS.map((c) => [c.id, { ...emptyProgress(), ...stored.progress?.[c.id] }]),
+      ) as Record<Clef, ClefProgress>,
     };
   } catch {
     return fallback;
@@ -124,8 +132,19 @@ function load(): AppState {
 export class ProgressStore {
   private readonly state = signal<AppState>(load());
 
-  readonly clef = computed(() => this.state().clef);
   readonly settings = computed(() => this.state().settings);
+  /** Eingeschaltete Schlüssel in fester Reihenfolge. */
+  readonly enabledClefs = computed(() => {
+    const enabled = CLEFS.filter((c) => this.settings().enabledClefs.includes(c.id));
+    return enabled.length > 0 ? enabled : CLEFS.filter((c) => DEFAULT_CLEFS.includes(c.id));
+  });
+  /** Gewählter Schlüssel; ist er ausgeschaltet, der erste eingeschaltete. */
+  readonly clef = computed<Clef>(() => {
+    const chosen = this.state().clef;
+    const enabled = this.enabledClefs();
+    return enabled.some((c) => c.id === chosen) ? chosen : enabled[0].id;
+  });
+  readonly instrument = computed(() => presetById(this.settings().instrumentId));
   readonly totalStars = computed(() => this.state().totalStars);
   readonly clefProgress = computed(() => this.state().progress[this.clef()]);
   readonly level = computed(() => this.clefProgress().level);
@@ -139,7 +158,7 @@ export class ProgressStore {
   /** Höhe des Notensystems: tiefster und höchster Schritt im gewählten Schlüssel. */
   readonly stepBounds = computed(() => stepBounds(this.limits(), this.clef()));
   readonly fingerings = computed(() => ({
-    ...presetById(this.settings().instrumentId).fingerings,
+    ...this.instrument().fingerings,
     ...this.settings().customFingerings,
   }));
 
@@ -151,6 +170,11 @@ export class ProgressStore {
         // Ohne Speicher (z. B. privater Modus) läuft das Spiel trotzdem.
       }
     });
+  }
+
+  /** MIDI-Ton, wie ihn das gewählte Instrument klingen lässt (Trompete eine Oktave höher). */
+  soundingMidi(n: Note): number {
+    return midi(n.pitch) + 12 * this.instrument().soundOctave;
   }
 
   fingeringOf(n: Note): Fingering {
@@ -186,6 +210,14 @@ export class ProgressStore {
   setLevel(level: number): void {
     if (this.isUnlocked(level)) {
       this.updateClefProgress((p) => ({ ...p, level }));
+    }
+  }
+
+  setClefEnabled(clef: Clef, enabled: boolean): void {
+    const current = this.settings().enabledClefs;
+    const next = enabled ? [...new Set([...current, clef])] : current.filter((c) => c !== clef);
+    if (next.length > 0) {
+      this.updateSettings({ enabledClefs: next });
     }
   }
 
@@ -237,7 +269,7 @@ export class ProgressStore {
   private updateClefProgress(fn: (p: ClefProgress) => ClefProgress): void {
     this.state.update((s) => ({
       ...s,
-      progress: { ...s.progress, [s.clef]: fn(s.progress[s.clef]) },
+      progress: { ...s.progress, [this.clef()]: fn(s.progress[this.clef()]) },
     }));
   }
 }
