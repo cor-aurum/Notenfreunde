@@ -2,6 +2,14 @@ import { Component, input } from '@angular/core';
 
 export type MascotMood = 'happy' | 'thinking' | 'cheer' | 'oops';
 
+/** Tonis Begrüßung; mit Namen spricht Toni das Kind direkt an. */
+export function toniGreeting(childName: string): string {
+  const name = childName.trim();
+  return name
+    ? `Hallo ${name}! Ich bin Toni. Lass uns Noten lernen!`
+    : 'Hallo! Ich bin Toni. Lass uns Noten lernen!';
+}
+
 /** Toni, das Tuba-Tierchen – begleitet das Kind mit Sprechblase. */
 @Component({
   selector: 'app-mascot',

@@ -185,7 +185,7 @@ export function notesInKey(range: number, key: Key, limits: RangeLimits): Note[]
     .filter((n): n is Note => n !== undefined);
 }
 
-function noteByPitch(p: Pitch): Note | undefined {
+export function noteByPitch(p: Pitch): Note | undefined {
   return NOTES.find(
     (n) => n.pitch.letter === p.letter && n.pitch.octave === p.octave && n.pitch.accidental === p.accidental,
   );

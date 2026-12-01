@@ -14,6 +14,10 @@ Beim ersten Aufruf fragt Toni nach dem Namen, dem Instrument und den Notenschlü
   (in B-Dur also C D Es F G A B).
 - **Welcher Griff?** – die richtigen Ventile drücken.
 - **Profi** – erst den Namen, dann den Griff.
+- **Lieder** – bekannte Kinder- und Volkslieder als ganze Notenseite im gewählten Schlüssel (Standard B-Dur,
+  umstellbar). Anhören mit mitlaufender Markierung, Notennamen und Griffe einblendbar, Noten antippen,
+  oder im Rätsel das ganze Lied Note für Note benennen (bis zu 3 Bonussterne fürs Stickeralbum).
+  Auf Handy und Tablet bleibt der Bildschirm an, solange eine Notenseite offen ist (Wake Lock).
 
 Die Stufen 1–4 sind in **B-Dur** (zwei ♭) und erweitern Schritt für Schritt den Notenumfang
 (Mitte, hinauf, tief unten, ganz oben). Danach folgen F-Dur, Es-Dur, C-Dur, G-Dur und zuletzt

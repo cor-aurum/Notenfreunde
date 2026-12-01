@@ -5,7 +5,7 @@ import { CLEFS, Clef } from '../music/clefs';
 import { InstrumentPreset, PRESETS, presetById } from '../music/fingerings';
 import { ProgressStore } from '../state/progress-store';
 import { ConfettiService } from '../ui/confetti';
-import { Mascot } from '../ui/mascot';
+import { Mascot, toniGreeting } from '../ui/mascot';
 
 type Step = 'name' | 'instrument' | 'clefs';
 const STEPS: Step[] = ['name', 'instrument', 'clefs'];
@@ -211,7 +211,7 @@ export class Welcome {
     this.store.setClef(clefs[0]);
     this.confetti.burst(40);
     // Ab hier spricht Toni wieder das Kind an.
-    this.speech.say(this.store.settings().playerName ? `Hallo ${this.store.settings().playerName}! Lass uns Noten lernen!` : 'Hallo! Ich bin Toni. Lass uns Noten lernen!');
+    this.speech.say(toniGreeting(this.store.settings().playerName));
     void this.router.navigateByUrl('/');
   }
 }

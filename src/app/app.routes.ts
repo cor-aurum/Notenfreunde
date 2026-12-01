@@ -4,6 +4,8 @@ import { Explore } from './pages/explore';
 import { Game } from './pages/game';
 import { Home } from './pages/home';
 import { Parents } from './pages/parents';
+import { SongPage } from './pages/song';
+import { Songs } from './pages/songs';
 import { Stickers } from './pages/stickers';
 import { Welcome } from './pages/welcome';
 import { ProgressStore } from './state/progress-store';
@@ -23,6 +25,8 @@ export const routes: Routes = [
       { path: 'spiel/name', component: Game, data: { mode: 'name' }, title: 'Notennamen – Notenfreunde' },
       { path: 'spiel/griff', component: Game, data: { mode: 'griff' }, title: 'Griffe – Notenfreunde' },
       { path: 'spiel/profi', component: Game, data: { mode: 'profi' }, title: 'Profi – Notenfreunde' },
+      { path: 'lieder', component: Songs, title: 'Lieder – Notenfreunde' },
+      { path: 'lieder/:id', component: SongPage, title: 'Lied – Notenfreunde' },
       { path: 'sticker', component: Stickers, title: 'Stickeralbum – Notenfreunde' },
       { path: 'eltern', component: Parents, title: 'Für Eltern – Notenfreunde' },
     ],

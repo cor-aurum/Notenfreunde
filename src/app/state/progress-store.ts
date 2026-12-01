@@ -256,6 +256,11 @@ export class ProgressStore {
     return level < LEVELS.length && !wasUnlocked && this.isUnlocked(level + 1);
   }
 
+  /** Sterne außerhalb der Stufen (z. B. für ein gelöstes Lied); sie zählen nur fürs Stickeralbum. */
+  addBonusStars(count: number): void {
+    this.state.update((s) => ({ ...s, totalStars: s.totalStars + count }));
+  }
+
   resetProgress(): void {
     const settings = this.settings();
     this.state.set({ ...initialState(), settings });

@@ -5,7 +5,7 @@ import { clefInfo } from '../music/clefs';
 import { keyById } from '../music/keys';
 import { Clef, LEVELS, Level, positionName } from '../music/notes';
 import { ProgressStore } from '../state/progress-store';
-import { Mascot } from '../ui/mascot';
+import { Mascot, toniGreeting } from '../ui/mascot';
 
 @Component({
   selector: 'app-home',
@@ -63,6 +63,7 @@ import { Mascot } from '../ui/mascot';
       <a routerLink="/entdecken" class="game explore"><span>🔍</span>Entdecken</a>
       <a routerLink="/spiel/name" class="game name"><span>🔤</span>Wie heißt die Note?</a>
       <a routerLink="/spiel/griff" class="game grip"><span>🎺</span>Welcher Griff?</a>
+      <a routerLink="/lieder" class="game songs"><span>🎵</span>Lieder</a>
       <a routerLink="/spiel/profi" class="game pro">
         <b class="double">⭐ ×2</b><span>🏆</span>Profi: Name + Griff
       </a>
@@ -96,7 +97,7 @@ import { Mascot } from '../ui/mascot';
     .meter span { display: block; height: 100%; background: #ffb703; }
     .meter.pro span { background: #9333ea; }
     .hint { font-size: 1.05rem; color: #4b4338; margin: 12px 0 0; }
-    .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin: 20px 0; }
+    .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px; margin: 20px 0; }
     .game { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 12px; border-radius: 26px;
       text-decoration: none; color: #fff; font-size: 1.35rem; font-weight: 700; text-align: center;
       box-shadow: 0 7px 0 rgba(0,0,0,0.18); transition: transform 0.12s; }
@@ -106,6 +107,7 @@ import { Mascot } from '../ui/mascot';
     .explore { background: linear-gradient(135deg, #34d399, #059669); }
     .name { background: linear-gradient(135deg, #60a5fa, #2563eb); }
     .grip { background: linear-gradient(135deg, #fbbf24, #f97316); }
+    .songs { background: linear-gradient(135deg, #2dd4bf, #0e7490); }
     .pro { position: relative; background: linear-gradient(135deg, #f472b6, #9333ea); }
     .double { position: absolute; top: -10px; right: -6px; background: #ffd34d; color: #6b2fa0; font-size: 1.05rem;
       padding: 4px 10px; border-radius: 999px; box-shadow: 0 3px 0 #d79b00; transform: rotate(8deg);
@@ -119,10 +121,10 @@ import { Mascot } from '../ui/mascot';
       .clefs.many { grid-template-columns: 1fr 1fr !important; }
       .clef { flex-direction: row; justify-content: center; gap: 4px; padding: 6px 4px; font-size: 0.92rem; text-align: left; }
       .clef.active { transform: none; }
-      .clef .glyph { flex: none; font-size: 2rem; height: 3rem; padding-top: 0.3rem; }
+      .clef .glyph { flex: none; font-size: 1.9rem; height: 2.6rem; padding-top: 0.2rem; }
       .clef .label { display: flex; flex-direction: column; min-width: 0; hyphens: auto; }
       .clef small { font-size: 0.8rem; }
-      @media (max-width: 380px) {
+      @media (max-width: 350px) {
         .clef { flex-direction: column; text-align: center; gap: 0; }
         .clef .glyph { height: 3.1rem; padding-top: 0.1rem; }
       }
@@ -134,9 +136,12 @@ import { Mascot } from '../ui/mascot';
       .level .title { font-size: 0.65rem; line-height: 1.1; }
       .meter { height: 5px; margin-top: 2px; }
       .hint { font-size: 0.9rem; margin-top: 6px; }
-      .games { grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
-      .game { padding: 10px 6px; font-size: 1rem; border-radius: 20px; gap: 2px; }
-      .game span { font-size: 2rem; }
+      .games { grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+      .game { padding: 7px 6px; font-size: 1rem; border-radius: 18px; gap: 0; }
+      .game span { font-size: 1.7rem; }
+      .game.pro { grid-column: span 2; flex-direction: row; justify-content: center; gap: 10px; padding: 8px 6px; }
+      .game.pro span { font-size: 1.4rem; }
+      .bottom .btn { padding: 6px 14px; font-size: 0.95rem; }
       .double { font-size: 0.85rem; padding: 2px 8px; }
       .bottom { gap: 8px; }
     }
@@ -167,10 +172,7 @@ export class Home {
   }
   protected readonly Math = Math;
 
-  protected readonly greeting = computed(() => {
-    const name = this.store.settings().playerName.trim();
-    return name ? `Hallo ${name}! Lass uns Noten lernen!` : 'Hallo! Ich bin Toni. Lass uns Noten lernen!';
-  });
+  protected readonly greeting = computed(() => toniGreeting(this.store.settings().playerName));
 
   protected chooseClef(clef: Clef): void {
     this.store.setClef(clef);
