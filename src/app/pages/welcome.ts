@@ -3,7 +3,8 @@ import { Router } from '@angular/router';
 import { Speech } from '../audio/speech';
 import { CLEFS, Clef } from '../music/clefs';
 import { InstrumentPreset, PRESETS, presetById } from '../music/fingerings';
-import { ProgressStore } from '../state/progress-store';
+import { AVATARS, ProgressStore } from '../state/progress-store';
+import { SaveFile } from '../state/save-file';
 import { ConfettiService } from '../ui/confetti';
 import { Mascot, toniGreeting } from '../ui/mascot';
 
@@ -41,6 +42,20 @@ const STEPS: Step[] = ['name', 'instrument', 'clefs'];
             (input)="name.set($any($event.target).value)"
             (keydown.enter)="next()"
           />
+          <div class="avatars" role="radiogroup" aria-label="Bild für das Kind">
+            @for (a of avatars; track a) {
+              <button type="button" class="avatar" role="radio" [attr.aria-checked]="avatar() === a" [class.on]="avatar() === a" (click)="avatar.set(a)">{{ a }}</button>
+            }
+          </div>
+          @if (isFirstProfile()) {
+            <p class="hint">
+              Schon einen Spielstand von einem anderen Gerät?
+              <label class="link">Spielstand laden<input type="file" accept="application/json,.json" (change)="load($event)" hidden /></label>
+            </p>
+            @if (loadError()) {
+              <p class="hint error">{{ loadError() }}</p>
+            }
+          }
         }
         @case ('instrument') {
           <div class="choices">
@@ -77,6 +92,9 @@ const STEPS: Step[] = ['name', 'instrument', 'clefs'];
     </section>
 
     <div class="actions">
+      @if (stepIndex() === 0 && canCancel()) {
+        <button type="button" class="btn" (click)="cancel()">Abbrechen</button>
+      }
       @if (stepIndex() > 0) {
         <button type="button" class="btn" (click)="back()">⬅ Zurück</button>
       }
@@ -119,6 +137,13 @@ const STEPS: Step[] = ['name', 'instrument', 'clefs'];
     .icon.slide i { width: 70px; height: 12px; border-radius: 6px;
       background: linear-gradient(180deg, #fff1b8, #ffcc33 50%, #c88f00); }
     .glyph { font-family: 'Noto Music', serif; font-size: 2.6rem; line-height: 1.3; }
+    .avatars { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 12px; }
+    .avatar { all: unset; cursor: pointer; font-size: 2rem; width: 52px; height: 52px; display: grid; place-items: center;
+      border-radius: 50%; background: #f7f3e8; border: 3px solid transparent; }
+    .avatar.on { border-color: #ffb703; background: #fff4cc; transform: scale(1.1); }
+    .avatar:focus-visible { outline: 3px solid #3a86ff; }
+    .link { color: #3a86ff; text-decoration: underline; cursor: pointer; font-weight: 600; }
+    .error { color: var(--bad); }
     .hint { color: #6b6253; margin: 12px 0 0; text-align: center; }
     .actions { display: flex; gap: 12px; }
     .actions .btn { font-size: 1.25rem; padding: 12px 26px; }
@@ -130,6 +155,8 @@ const STEPS: Step[] = ['name', 'instrument', 'clefs'];
       small { font-size: 0.75rem; }
       .glyph { font-size: 2rem; }
       .name { font-size: 1.4rem; padding: 10px; }
+      .avatars { gap: 4px; margin-top: 8px; }
+      .avatar { font-size: 1.5rem; width: 40px; height: 40px; }
       .intro { gap: 8px; }
       .intro h1 { font-size: 1.15rem; }
       .intro p { font-size: 0.9rem; }
@@ -141,14 +168,20 @@ export class Welcome {
   private readonly router = inject(Router);
   private readonly confetti = inject(ConfettiService);
   private readonly speech = inject(Speech);
+  private readonly saveFile = inject(SaveFile);
 
   protected readonly steps = STEPS;
   protected readonly presets = PRESETS;
   protected readonly clefs = CLEFS;
+  protected readonly avatars = AVATARS;
 
   protected readonly stepIndex = signal(0);
   protected readonly step = computed(() => STEPS[this.stepIndex()]);
   protected readonly name = signal(this.store.settings().playerName);
+  protected readonly avatar = signal(this.store.activeProfile().avatar);
+  protected readonly loadError = signal('');
+  protected readonly canCancel = this.store.welcomeCancelable;
+  protected readonly isFirstProfile = computed(() => this.store.profiles().length === 1);
   protected readonly instrumentId = signal(this.store.settings().instrumentId);
   protected readonly chosenClefs = signal<Clef[]>(this.store.enabledClefs().map((c) => c.id));
   protected readonly usualClefs = computed(() => presetById(this.instrumentId()).usualClefs);
@@ -156,7 +189,7 @@ export class Welcome {
   protected readonly question = computed(() => {
     switch (this.step()) {
       case 'name':
-        return 'Willkommen bei Notenfreunde!';
+        return this.store.welcomeForNewProfile() ? 'Ein weiteres Kind' : 'Willkommen bei Notenfreunde!';
       case 'instrument':
         return `Welches Instrument spielt ${this.childName()}?`;
       case 'clefs':
@@ -169,7 +202,8 @@ export class Welcome {
       case 'name':
         return (
           'Hier lernt Ihr Kind spielerisch Notennamen und Griffe. Richten Sie die App bitte kurz ein. ' +
-          'Wie heißt Ihr Kind? Toni, das Maskottchen, spricht es dann mit Namen an.'
+          'Wie heißt Ihr Kind? Toni, das Maskottchen, spricht es dann mit Namen an. ' +
+          'Das Bild darunter zeigt, wer gerade spielt.'
         );
       case 'instrument':
         return 'Danach richten sich die Griffe bzw. Zugpositionen im Spiel und der Klang der Töne.';
@@ -208,10 +242,34 @@ export class Welcome {
       enabledClefs: clefs,
       onboarded: true,
     });
+    this.store.setAvatar(this.avatar());
     this.store.setClef(clefs[0]);
     this.confetti.burst(40);
     // Ab hier spricht Toni wieder das Kind an.
     this.speech.say(toniGreeting(this.store.settings().playerName));
     void this.router.navigateByUrl('/');
+  }
+
+  protected cancel(): void {
+    this.store.cancelWelcome();
+    void this.router.navigateByUrl('/');
+  }
+
+  protected async load(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    const result = await this.saveFile.load(file);
+    if (!result) return;
+    if (!result.ok) {
+      this.loadError.set(result.message);
+      return;
+    }
+    this.confetti.burst(40);
+    if (this.store.settings().onboarded) {
+      this.speech.say(toniGreeting(this.store.settings().playerName));
+      void this.router.navigateByUrl(this.store.profiles().length > 1 ? '/spieler' : '/');
+    }
   }
 }

@@ -3,7 +3,8 @@ import { Router, RouterLink } from '@angular/router';
 import { CLEFS, Clef } from '../music/clefs';
 import { Fingering, PRESETS, presetById } from '../music/fingerings';
 import { NOTES, Note, POSITIONS, Position, fullName, positionIndex, writtenPitch } from '../music/notes';
-import { ProgressStore, Settings } from '../state/progress-store';
+import { Profile, ProgressStore, Settings } from '../state/progress-store';
+import { SaveFile } from '../state/save-file';
 import { Grip } from '../ui/grip';
 
 /** Einstellungen für Erwachsene, geschützt durch eine kleine Rechenaufgabe. */
@@ -24,7 +25,44 @@ import { Grip } from '../ui/grip';
       </div>
     } @else {
       <section class="card">
-        <h2>Allgemein</h2>
+        <h2>Kinder und Spielstände</h2>
+        <p class="note">Jedes Kind hat eigene Sterne, Sticker und Einstellungen. Alles wird nur in diesem Browser gespeichert.</p>
+        <ul class="kids">
+          @for (p of store.profiles(); track p.id) {
+            <li [class.on]="p.id === store.activeProfile().id">
+              <span class="avatar">{{ p.avatar }}</span>
+              <span class="kid-name">{{ p.settings.playerName || 'Ohne Namen' }}</span>
+              <small>⭐ {{ p.totalStars }} · 🏆 {{ p.totalProStars }} · 📒 {{ p.earnedStickers }}</small>
+              @if (p.id === store.activeProfile().id) {
+                <span class="active">spielt gerade</span>
+              } @else {
+                <button type="button" class="btn small" (click)="store.switchProfile(p.id)">Wechseln</button>
+              }
+              @if (store.profiles().length > 1) {
+                <button type="button" class="btn small danger" (click)="removeProfile(p)">Löschen</button>
+              }
+            </li>
+          }
+        </ul>
+        <div class="row">
+          <button type="button" class="btn" (click)="addProfile()">＋ Kind hinzufügen</button>
+        </div>
+        <h3>Sichern und übertragen</h3>
+        <p class="note">
+          Speichert die Spielstände aller Kinder in eine Datei. Auf einem anderen Gerät oder nach dem Löschen der
+          Browserdaten lassen sie sich daraus wieder laden. Kinder mit gleichem Namen werden dabei ersetzt.
+        </p>
+        <div class="row">
+          <button type="button" class="btn" (click)="saveFile.download()">💾 In Datei speichern</button>
+          <label class="btn">📂 Aus Datei laden<input type="file" accept="application/json,.json" (change)="load($event)" hidden /></label>
+        </div>
+        @if (loadMessage(); as m) {
+          <p [class.error]="!m.ok" [class.ok]="m.ok">{{ m.message }}</p>
+        }
+      </section>
+
+      <section class="card">
+        <h2>Einstellungen für {{ store.activeProfile().avatar }} {{ settings().playerName || 'dieses Kind' }}</h2>
         <label class="row">
           <span>Name des Kindes</span>
           <input type="text" [value]="settings().playerName" (input)="set({ playerName: $any($event.target).value })" />
@@ -131,11 +169,11 @@ import { Grip } from '../ui/grip';
       </section>
 
       <section class="card">
-        <h2>Spielstand</h2>
-        <p>Gesammelte Sterne: <strong>{{ store.totalStars() }}</strong>. Alles wird nur in diesem Browser gespeichert.</p>
+        <h2>Neu beginnen</h2>
+        <p class="note">Betrifft nur {{ settings().playerName || 'das aktive Kind' }}.</p>
         <div class="row">
           <button type="button" class="btn" (click)="showWelcome()">Ersteinrichtung erneut starten</button>
-          <button type="button" class="btn danger" (click)="reset()">Spielstand löschen</button>
+          <button type="button" class="btn danger" (click)="reset()">Sterne und Fortschritt löschen</button>
         </div>
       </section>
     }
@@ -164,6 +202,16 @@ import { Grip } from '../ui/grip';
     .names { display: flex; flex-direction: column; min-width: 42px; font-size: 1.2rem; }
     .names small { font-size: 0.8rem; color: #6b6253; white-space: nowrap; }
     .names small { font-family: 'Noto Music', var(--font); }
+    h3 { margin: 18px 0 0; }
+    .kids { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+    .kids li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border-radius: 14px; background: #faf7ef; }
+    .kids li.on { outline: 3px solid #ffd34d; }
+    .kids .avatar { font-size: 1.8rem; }
+    .kid-name { font-weight: 700; font-size: 1.1rem; }
+    .kids small { color: #6b6253; flex: 1; }
+    .active { color: #b07a00; font-weight: 600; }
+    .ok { color: var(--good); font-weight: 600; }
+    label.btn { cursor: pointer; }
     .back { display: block; width: fit-content; margin: 10px auto; }
   `,
 })
@@ -204,8 +252,32 @@ export class Parents {
   protected readonly clefs = CLEFS;
   private readonly router = inject(Router);
 
+  protected readonly saveFile = inject(SaveFile);
+  protected readonly loadMessage = signal<{ ok: boolean; message: string } | undefined>(undefined);
+
+  protected addProfile(): void {
+    this.store.addProfile();
+    void this.router.navigateByUrl('/willkommen');
+  }
+
+  protected removeProfile(p: Profile): void {
+    const name = p.settings.playerName || 'dieses Kind';
+    if (confirm(`${name} mit allen Sternen und Stickern löschen? Das lässt sich nicht rückgängig machen.`)) {
+      this.store.removeProfile(p.id);
+    }
+  }
+
+  protected async load(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (file) {
+      this.loadMessage.set(await this.saveFile.load(file));
+    }
+  }
+
   protected showWelcome(): void {
-    this.set({ onboarded: false });
+    this.store.restartWelcome();
     void this.router.navigateByUrl('/willkommen');
   }
 
@@ -247,7 +319,8 @@ export class Parents {
   }
 
   protected reset(): void {
-    if (confirm('Wirklich alle Sterne und den Fortschritt löschen?')) {
+    const name = this.settings().playerName || 'dieses Kind';
+    if (confirm(`Wirklich alle Sterne, Sticker und den Fortschritt von ${name} löschen?`)) {
       this.store.resetProgress();
     }
   }

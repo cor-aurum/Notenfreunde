@@ -10,7 +10,7 @@ import { ConfettiService } from '../ui/confetti';
 import { Mascot, MascotMood } from '../ui/mascot';
 import { Staff, StaffMood } from '../ui/staff';
 import { Grip } from '../ui/grip';
-import { STICKERS, stickersFor } from './stickers';
+import { STICKERS } from '../state/stickers';
 
 export type GameMode = 'name' | 'griff' | 'profi';
 type Phase = 'name' | 'grip' | 'solved' | 'finished';
@@ -238,7 +238,7 @@ export class Game implements OnInit, OnDestroy {
 
   private lastNoteId = '';
   private timer?: ReturnType<typeof setTimeout>;
-  private starsAtStart = 0;
+  private stickersAtStart = 0;
   private questionStartedInPhase: Phase = 'name';
 
   ngOnInit(): void {
@@ -251,7 +251,7 @@ export class Game implements OnInit, OnDestroy {
 
   protected startRound(): void {
     clearTimeout(this.timer);
-    this.starsAtStart = this.store.totalStars();
+    this.stickersAtStart = this.store.stickers();
     this.results.set(Array.from({ length: this.roundLength() }, () => null));
     this.newSticker.set(null);
     this.levelUnlocked.set(false);
@@ -372,9 +372,8 @@ export class Game implements OnInit, OnDestroy {
 
   private finish(): void {
     this.phase.set('finished');
-    const before = stickersFor(this.starsAtStart);
-    const after = stickersFor(this.store.totalStars());
-    this.newSticker.set(after > before ? STICKERS[after - 1] : null);
+    const after = this.store.stickers();
+    this.newSticker.set(after > this.stickersAtStart ? STICKERS[after - 1] : null);
     this.sound.fanfare();
     this.confetti.burst(50);
     this.speech.say(this.finishText());

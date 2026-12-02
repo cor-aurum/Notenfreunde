@@ -163,8 +163,10 @@ export const LEVELS: Level[] = [
 /** Sterne für eine beim ersten Versuch gelöste Aufgabe im Profi-Spiel (sonst 1). */
 export const PRO_STARS_PER_ANSWER = 2;
 
-/** Profi-Sterne, die in jeder Stufe mindestens dabei sein müssen, damit die nächste frei wird. */
-export const PRO_STARS_TO_UNLOCK = 10;
+/** Profi-Sterne, die in einer Stufe mindestens dabei sein müssen, damit die nächste frei wird: 10, 15, 20, … */
+export function proStarsToUnlock(level: number): number {
+  return 10 + (level - 1) * 5;
+}
 
 /** Sterne, die man in einer Stufe sammeln muss, damit die nächste frei wird: 30, 40, 50, … */
 export function starsToUnlock(level: number): number {

@@ -24,7 +24,7 @@ export interface InstrumentPreset {
   usualClefs: Clef[];
 }
 
-/** Bariton und Trompete in B teilen sich die Griffe, die Trompete klingt eine Oktave höher. */
+/** B-Bariton und B-Trompete teilen sich die Griffe, die Trompete klingt eine Oktave höher. */
 const B_FLAT_VALVES = [
   '123', '13', '23', '12', '1', '2', '', '123',
   '13', '23', '12', '1', '2', '', '23', '12', '1', '2', '', '12',
@@ -45,7 +45,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'bariton-b',
     usualClefs: ['bass', 'treble'],
-    name: 'Bariton / Euphonium / Tenorhorn / Waldhorn in B',
+    name: 'B-Bariton / B-Euphonium / B-Tenorhorn / B-Waldhorn',
     kind: 'valves',
     soundOctave: 0,
     fingerings: table(B_FLAT_VALVES),
@@ -53,7 +53,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'trompete-b',
     usualClefs: ['treble'],
-    name: 'Trompete in B (untransponiert)',
+    name: 'B-Trompete (untransponiert)',
     kind: 'valves',
     soundOctave: 1,
     fingerings: table(B_FLAT_VALVES),
@@ -61,7 +61,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'tuba-b',
     usualClefs: ['bass'],
-    name: 'Tuba in B',
+    name: 'B-Tuba',
     kind: 'valves',
     soundOctave: 0,
     fingerings: table([
@@ -73,7 +73,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'tuba-es',
     usualClefs: ['bass'],
-    name: 'Tuba in Es',
+    name: 'Es-Tuba',
     kind: 'valves',
     soundOctave: 0,
     fingerings: table([
@@ -85,7 +85,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'tuba-c',
     usualClefs: ['bass'],
-    name: 'Tuba in C',
+    name: 'C-Tuba',
     kind: 'valves',
     soundOctave: 0,
     fingerings: table([
@@ -97,7 +97,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'tuba-waldhorn-f',
     usualClefs: ['bass', 'treble'],
-    name: 'Tuba / Waldhorn in F',
+    name: 'F-Tuba / F-Waldhorn',
     kind: 'valves',
     soundOctave: 0,
     // Gleiche Naturtonreihe (Grundton F); oben wie in üblichen Horn-Grifftabellen.
@@ -110,7 +110,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'posaune-b',
     usualClefs: ['bass', 'tenor'],
-    name: 'Posaune in B',
+    name: 'B-Posaune',
     kind: 'slide',
     soundOctave: 0,
     fingerings: table([
@@ -122,7 +122,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'posaune-es',
     usualClefs: ['alto', 'bass'],
-    name: 'Posaune in Es (Altposaune)',
+    name: 'Es-Posaune (Altposaune)',
     kind: 'slide',
     soundOctave: 0,
     fingerings: table([
@@ -134,7 +134,7 @@ export const PRESETS: InstrumentPreset[] = [
   {
     id: 'posaune-f',
     usualClefs: ['bass'],
-    name: 'Posaune in F',
+    name: 'F-Posaune',
     kind: 'slide',
     soundOctave: 0,
     fingerings: table([

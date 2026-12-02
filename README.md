@@ -23,22 +23,32 @@ Die Stufen 1–4 sind in **B-Dur** (zwei ♭) und erweitern Schritt für Schritt
 (Mitte, hinauf, tief unten, ganz oben). Danach folgen F-Dur, Es-Dur, C-Dur, G-Dur und zuletzt
 alle Tonarten gemischt (zusätzlich D-Dur). Unter „Entdecken“ lässt sich jede Tonart frei wählen.
 
-Für jede beim ersten Versuch gelöste Aufgabe gibt es einen Stern, im Profi-Spiel zwei. Für je
-10 Sterne gibt es einen Sticker. Die nächste Stufe öffnet sich mit 30 Sternen in Stufe 1, 40 in
-Stufe 2, 50 in Stufe 3 usw.; davon müssen jeweils mindestens 10 Profi-Sterne sein. Noten, bei denen das Kind oft danebenliegt,
-kommen häufiger dran.
+Für jede beim ersten Versuch gelöste Aufgabe gibt es einen Stern, im Profi-Spiel zwei (die auch als
+Profi-Sterne zählen). Die nächste Stufe öffnet sich mit 30 Sternen in Stufe 1, 40 in Stufe 2, 50 in
+Stufe 3 usw.; davon müssen 10 Profi-Sterne in Stufe 1, 15 in Stufe 2, 20 in Stufe 3 usw. sein.
+Noten, bei denen das Kind oft danebenliegt, kommen häufiger dran.
+
+Das Stickeralbum hat 80 Sticker auf vier Seiten (Tierfreunde, Wilde Welt, Musik, Abenteuer). Jeder
+Sticker kostet 10 Sterne mehr als der vorige. Die ersten vier gibt es ohne Profi-Sterne, danach braucht
+man insgesamt progressiv mehr Profi-Sterne (z. B. 8 für Sticker 10, 40 für Sticker 20, 760 für alle 80).
+Ein verdienter Sticker bleibt.
 
 ## Für Eltern
 
 Im Bereich „Für Eltern“ (kleine Rechenaufgabe) lassen sich Name, Rundenlänge, Ton, Sprachausgabe,
 der Tonumfang (zwischen E und h′/b′ im Bassschlüssel, Standard F bis f′),
-die eingeschalteten Notenschlüssel (Standard: Bass und Violin), das Instrument (Bariton/Euphonium/Tenorhorn/Waldhorn
-in B, Trompete in B untransponiert, Tuba in B, Es oder C, Tuba/Waldhorn in F, Posaune in B, Es oder F) und einzelne Griffe
+die eingeschalteten Notenschlüssel (Standard: Bass und Violin), das Instrument (B-Bariton/-Euphonium/-Tenorhorn/-Waldhorn,
+B-Trompete untransponiert, B-, Es- oder C-Tuba, F-Tuba/F-Waldhorn, B-, Es- oder F-Posaune) und einzelne Griffe
 bzw. Zugpositionen einstellen.
 
 Die Noten sind untransponiert (Klang = Notation). Bass-, Tenor- und Altschlüssel zeigen dieselbe Tonhöhe,
 im Violinschlüssel steht jede Note eine Oktave höher und wird gleich gegriffen; abgespielt wird der Ton
 des Instruments (die Trompete klingt eine Oktave höher als das Bariton).
+
+Mehrere Kinder können die App auf einem Gerät nutzen. Jedes hat eigene Sterne, Sticker und
+Einstellungen. Über das Bild oben rechts wechselt man das Kind oder legt ein neues an. Im Elternbereich
+lassen sich Kinder löschen und alle Spielstände in eine JSON-Datei speichern und daraus wieder laden,
+etwa für ein anderes Gerät. Beim Laden werden Kinder mit gleichem Namen ersetzt, die übrigen kommen dazu.
 
 Alles wird nur im `localStorage` des Browsers gespeichert, es gibt keinen Server.
 
