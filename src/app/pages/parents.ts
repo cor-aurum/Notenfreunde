@@ -136,10 +136,8 @@ import { Grip } from '../ui/grip';
       <section class="card">
         <h2>Instrument und Griffe</h2>
         <p class="note">
-          Die Noten sind untransponiert notiert (Klang = Notation). Bass-, Tenor- und Altschlüssel zeigen dieselbe
-          Tonhöhe, im Violinschlüssel steht jede Note eine Oktave höher und wird genauso gegriffen. Die Trompete
-          liest den Violinschlüssel in Originallage und klingt deshalb eine Oktave höher als das Bariton.
-          Die Tabelle zeigt die Griffe bzw. Zugpositionen für den Bassschlüssel; einzelne lassen sich durch Antippen ändern.
+          Die Noten sind untransponiert notiert (Klang = Notation).
+          Die Tabelle zeigt die Griffe bzw. Zugpositionen mit den Notennamen; einzelne lassen sich durch Antippen ändern.
         </p>
         <label class="row">
           <span>Instrument</span>
@@ -158,10 +156,7 @@ import { Grip } from '../ui/grip';
         <div class="table">
           @for (n of notes; track n.id) {
             <div class="cell" [class.custom]="isCustom(n)">
-              <div class="names">
-                <strong>{{ bassName(n) }}</strong>
-                <small>𝄞 {{ trebleName(n) }}</small>
-              </div>
+              <strong class="name">{{ tableName(n) }}</strong>
               <app-grip size="small" [interactive]="true" [value]="store.fingeringOf(n)" (valueChange)="setFingering(n, $event)" />
             </div>
           }
@@ -199,9 +194,7 @@ import { Grip } from '../ui/grip';
     .row.check { flex-wrap: nowrap; }
     .cell { display: flex; align-items: center; gap: 8px; background: #faf7ef; border-radius: 14px; padding: 6px; }
     .cell.custom { outline: 3px solid #8b5cf6; }
-    .names { display: flex; flex-direction: column; min-width: 42px; font-size: 1.2rem; }
-    .names small { font-size: 0.8rem; color: #6b6253; white-space: nowrap; }
-    .names small { font-family: 'Noto Music', var(--font); }
+    .name { min-width: 42px; font-size: 1.2rem; }
     h3 { margin: 18px 0 0; }
     .kids { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
     .kids li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border-radius: 14px; background: #faf7ef; }
@@ -289,12 +282,13 @@ export class Parents {
     this.store.updateSettings(patch);
   }
 
-  protected bassName(n: Note): string {
-    return fullName(writtenPitch(n, 'bass'));
-  }
+  /** Die Trompete liest den Violinschlüssel, alle anderen Instrumente den Bassschlüssel. */
+  protected readonly tableClef = computed<Clef>(() =>
+    this.store.instrument().usualClefs.includes('bass') ? 'bass' : 'treble',
+  );
 
-  protected trebleName(n: Note): string {
-    return fullName(writtenPitch(n, 'treble'));
+  protected tableName(n: Note): string {
+    return fullName(writtenPitch(n, this.tableClef()));
   }
 
   protected isCustom(n: Note): boolean {
